@@ -1108,7 +1108,20 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     </section>
 
     <div id="publicAuctionsAnchor" hidden></div>
-    <section id="auPanel" class="panel hidden"><h2>Subastas LIONS · Tier S</h2><div class="management-actions" id="auSubnav"><button id="auActiveTab" type="button" class="secondary" aria-pressed="true">Subastas activas</button><button id="auHistoryTab" type="button" class="secondary" aria-pressed="false">Historial</button><button id="distView" type="button" class="secondary hidden" aria-pressed="false">DISTRIBUCIÓN</button></div><div id="auContent"><p class="muted">Duración: 24 horas. Las ofertas son simbólicas. Retiro permitido hasta 4 horas antes del cierre. Modalidad libre: mayor oferta elegible. Modalidad por puntuación: gana el mayor puntaje.</p><label for="auStatus">Estado</label><select id="auStatus"><option value="">Todas</option><option value="active">Activas o pendientes de adjudicación</option><option value="finished">Finalizadas</option><option value="cancelled">Anuladas</option><option value="no_bids">Sin adjudicación</option></select><div class="management-actions"><button id="auRefresh" class="secondary">Actualizar</button><button id="auNew" class="hidden">Crear subasta</button><button id="auHide" class="secondary">Cerrar listado</button></div><div id="auMessage" class="status"></div><div id="auList"></div></div><section id="distPanel" class="hidden"><h2>DISTRIBUCIÓN</h2><div class="management-box"><label for="distMinimum">Mínimo por integrante</label><input id="distMinimum" type="number" min="1" step="1"><div class="management-actions"><button id="distSave">Guardar mínimo</button><button id="distRefresh" class="secondary">Actualizar</button></div></div><p id="distMessage" role="status"></p><h3>Distribuciones pendientes</h3><div id="distPending"></div><h3>Historial de distribuciones</h3><div id="distHistory"></div><details><summary>Auditoría de distribuciones</summary><div id="distAudit"></div></details></section></section>
+    <section id="auPanel" class="panel hidden"><h2>Subastas LIONS · Tier S</h2><div class="management-actions" id="auSubnav"><button id="auActiveTab" type="button" class="secondary" aria-pressed="true">Subastas activas</button><button id="auHistoryTab" type="button" class="secondary" aria-pressed="false">Historial</button><button id="distView" type="button" class="secondary hidden" aria-pressed="false">DISTRIBUCIÓN</button></div><div id="auContent"><p class="muted">Duración: 24 horas. Las ofertas son simbólicas. Retiro permitido hasta 4 horas antes del cierre. Modalidad libre: mayor oferta elegible. Modalidad por puntuación: gana el mayor puntaje.</p><label for="auStatus">Estado</label><select id="auStatus"><option value="">Todas</option><option value="active">Activas o pendientes de adjudicación</option><option value="finished">Finalizadas</option><option value="cancelled">Anuladas</option><option value="no_bids">Sin adjudicación</option></select><div class="management-actions"><button id="auRefresh" class="secondary">Actualizar</button><button id="auNew" class="hidden">Crear subasta</button><button id="auHide" class="secondary">Cerrar listado</button></div><div id="auMessage" class="status"></div><div id="auList"></div></div><section id="distPanel" class="hidden"><h2>DISTRIBUCIÓN</h2><div class="management-actions"><button id="manualDistOpen" type="button" class="secondary hidden">Reparto manual</button></div><div class="management-box"><label for="distMinimum">Mínimo por integrante</label><input id="distMinimum" type="number" min="1" step="1"><div class="management-actions"><button id="distSave">Guardar mínimo</button><button id="distRefresh" class="secondary">Actualizar</button></div></div><p id="distMessage" role="status"></p><h3>Distribuciones pendientes</h3><div id="distPending"></div><h3>Historial de distribuciones</h3><div id="distHistory"></div><details><summary>Auditoría de distribuciones</summary><div id="distAudit"></div></details></section></section>
+
+<dialog id="manualDistDialog" class="event-dialog" aria-labelledby="manualDistTitle">
+<h2 id="manualDistTitle">Reparto manual</h2>
+<p class="muted">Cálculo local, sin modificar el saldo de la bóveda.</p>
+<label for="manualDistFile">Cargar archivo TXT</label><input id="manualDistFile" type="file" accept=".txt,text/plain">
+<p id="manualDistReport" role="status" class="muted"></p>
+<label for="manualDistAmount">Diamantes a repartir</label><input id="manualDistAmount" type="number" min="1" step="1" inputmode="numeric">
+<label style="display:flex;align-items:center;gap:9px;margin-top:14px"><input id="manualDistVault" type="checkbox" style="width:auto">Incluir a la bóveda en el reparto equitativo</label>
+<div id="manualDistSummary" class="management-box" aria-live="polite"></div>
+<div class="event-members"><table style="min-width:0"><thead><tr><th>Nombre del Personaje</th><th>Diamantes</th></tr></thead><tbody id="manualDistRows"></tbody></table></div>
+<p id="manualDistStatus" role="status"></p>
+<div class="management-actions"><button id="manualDistCopy" type="button" class="positive" disabled>Copiar para Discord</button><button id="manualDistClear" type="button" class="secondary">Limpiar</button><button id="manualDistClose" type="button" class="secondary">Cerrar</button></div>
+</dialog>
 
 <dialog id="auPartialDialog" aria-labelledby="auPartialTitle">
  <div class="au-partial-head"><div><h2 id="auPartialTitle">PUNTUACIÓN PARCIAL</h2><p id="auPartialItem" class="muted"></p></div><button id="auPartialClose" type="button" class="secondary small-button">CERRAR</button></div>
@@ -1587,6 +1600,8 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       'Subasta finalizada':['Auction ended','Leilão encerrado'],
       'Hora local de tu dispositivo':['Your device local time','Horário local do seu dispositivo']
     });
+    Object.assign(translations, {"Reparto manual": ["Manual distribution", "Distribuição manual"], "Cálculo local, sin modificar el saldo de la bóveda.": ["Local calculation; vault balance is not changed.", "Cálculo local, sem alterar o saldo do cofre."], "Cargar archivo TXT": ["Load TXT file", "Carregar arquivo TXT"], "Diamantes a repartir": ["Diamonds to distribute", "Diamantes a distribuir"], "Incluir a la bóveda en el reparto equitativo": ["Include the vault as an equal participant", "Incluir o cofre na divisão igualitária"], "Diamantes por miembro": ["Diamonds per member", "Diamantes por membro"], "Parte equitativa de la bóveda": ["Vault equal share", "Parte igualitária do cofre"], "Sobrante": ["Remainder", "Sobra"], "Total para la bóveda": ["Total for the vault", "Total para o cofre"], "Total repartido": ["Total distributed", "Total distribuído"], "Copiar para Discord": ["Copy for Discord", "Copiar para Discord"], "Copiado para Discord.": ["Copied for Discord.", "Copiado para Discord."], "No se pudo copiar. Revisá los permisos del navegador.": ["Copy failed. Check browser permissions.", "Não foi possível copiar. Verifique as permissões do navegador."], "REPARTO DE DIAMANTES": ["DIAMOND DISTRIBUTION", "DISTRIBUIÇÃO DE DIAMANTES"], "Otros gremios": ["Other guilds", "Outras guildas"], "Nombre del Personaje": ["Character name", "Nome do personagem"]});
+    let manualDistNames=[],manualDistGeneration=0;
     function tr(value) {
       if (language==='es' || typeof value !== 'string') return value;
       const key=value.trim().replace(/\s+/g,' '), translated=translations[key]?.[language==='en'?0:1];
@@ -3553,6 +3568,8 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       $('membersView').classList.toggle('hidden', !allowed);
       $('skillsView').classList.toggle('hidden', !isAdmin);
       $('distView').classList.toggle('hidden', !isMaster);
+      $('manualDistOpen').classList.toggle('hidden', !isMaster);
+      if(!isMaster)manualDistClose();
       if(!isMaster){distCountReset();if(auTab==='distribution')auChooseTab('active',false);}
       for (const id of ['salesView','fanArtView','raffleView']) $(id).classList.toggle('hidden', !allowed);
       if (!allowed && ['sales','fanArt','raffles'].includes(clanSection)) selectClanSection(null);
@@ -4175,12 +4192,72 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     const distEl=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
     const distNum=n=>{const x=distEl('strong','◆ '+formatNumber(n)+' '+tr('Diamantes'));x.style.color='#60D9FF';return x.textContent;};
     const distAllowed=()=>isMaster&&clanSection==='auctions'&&auTab==='distribution'&&!!currentUser;
-    function distReset(){distRequest++;distDirty=false;hide('distPanel');for(const id of ['distPending','distHistory','distAudit'])$(id).replaceChildren();$('distMinimum').value='';setMessage('distMessage','');}
+    function distReset(){manualDistClose();distRequest++;distDirty=false;hide('distPanel');for(const id of ['distPending','distHistory','distAudit'])$(id).replaceChildren();$('distMinimum').value='';setMessage('distMessage','');}
     function distLine(parent,label,value){const p=distEl('p',tr(label)+': ');const b=distEl('strong',distNum(value));b.style.color='#60D9FF';p.append(b);parent.append(p);return p;}
     function distCard(d){const box=document.createElement('div');box.className='management-box';box.append(distEl('h3',d.item_name),distEl('p',d.event_name+' · '+formatDate(d.event_date)+' · #'+d.auction_number));distLine(box,'Precio de venta',d.sale_price);distLine(box,'Neto',d.net_amount);distLine(box,'Mínimo por integrante',d.minimum_share);const pending=d.status==='pending';box.append(distEl('p',tr(pending?'Pendiente':d.status==='delivered'?'Entregado':'Destinado al baúl')));const fields=[];for(const m of d.members||[]){const row=document.createElement('div');row.className='management-actions';row.append(distEl('span',m.character_name+' · '+tr('Original')+': '+formatNumber(m.original_amount)));if(pending){const inp=document.createElement('input');inp.type='number';inp.min='0';inp.step='1';inp.value=m.final_amount;inp.setAttribute('aria-label',tr('Importe final')+' '+m.character_name);row.append(inp);fields.push([m,inp]);}else row.append(distEl('strong',tr('Importe final')+': '+distNum(m.final_amount)));box.append(row);}const total=distLine(box,'Total integrantes',Number(d.net_amount)-Number(d.vault_amount)),vault=distLine(box,'Baúl del clan',d.vault_amount);if(!pending){if(d.observations)box.append(distEl('p',d.observations));if(d.delivered_at)box.append(distEl('p',formatDate(d.delivered_at)));return box;}const obs=document.createElement('textarea');obs.placeholder=tr('Observaciones');box.append(obs);const check=document.createElement('input');check.type='checkbox';const label=document.createElement('label');label.append(check,document.createTextNode(' '+tr('Marcar entrega realizada')));box.append(label);const button=distEl('button',tr('Confirmar entrega'));box.append(button);function values(){const a={};let sum=0,changed=false;for(const [m,i] of fields){const n=Number(i.value);if(i.value===''||!Number.isSafeInteger(n)||n<0)return null;a[m.user_id]=n;sum+=n;changed ||= n!==Number(m.original_amount);}if(!Number.isSafeInteger(sum))return null;return {a,sum,changed};}function update(){const v=values(),ok=v&&v.sum<=Number(d.net_amount);total.lastChild.textContent=v?distNum(v.sum):'—';vault.lastChild.textContent=v?distNum(Number(d.net_amount)-v.sum):'—';button.disabled=distBusy||!ok||!check.checked||(v.changed&&!obs.value.trim());}for(const [,i] of fields)i.oninput=()=>{distDirty=true;update();};obs.oninput=()=>{distDirty=true;update();};check.onchange=update;update();button.onclick=async()=>{const v=values();if(!v||button.disabled||!confirm(tr('¿Confirmar entrega definitiva?')))return;await distAction('deliver_clan_distribution',{p_distribution_id:d.id,p_amounts:v.a,p_observations:obs.value.trim()||null});};return box;}
     async function distLoad(){if(!distAllowed()||distBusy)return;const r=++distRequest,v=interfaceVersion;try{if(!await verifyAccess(true)||!distAllowed())return;const results=await Promise.all(['get_clan_distributions','get_clan_distribution_minimum','get_clan_distribution_audit'].map(x=>supabase.rpc(x)));if(r!==distRequest||v!==interfaceVersion||!distAllowed())return;for(const x of results)if(x.error)throw x.error; distCountRender(results[0].data);$('distMinimum').value=results[1].data;for(const [id,rows] of [['distPending',results[0].data.filter(d=>d.status==='pending')],['distHistory',results[0].data.filter(d=>d.status!=='pending')]]){$(id).replaceChildren(...rows.map(distCard));if(!rows.length)$(id).append(distEl('p',tr('Sin registros.')));}const audit=$('distAudit');audit.replaceChildren();for(const a of results[2].data){const p=distEl('p',formatDate(a.changed_at)+' · '+tr(a.action==='minimum_changed'?'Mínimo modificado':'Entregado')+' · '+(a.reason||''));if(a.action==='minimum_changed')p.append(document.createTextNode(' '+a.previous_data.minimum_share+' → '+a.new_data.minimum_share));else{for(const m of a.new_data?.members||[])p.append(distEl('div',m.character_name+': '+m.original_amount+' → '+m.final_amount));}audit.append(p);}distDirty=false;setMessage('distMessage','');}catch(e){if(r===distRequest&&distAllowed())setMessage('distMessage',tr(evError(e)),'error');}}
     async function distAction(rpc,args){if(distBusy||!distAllowed())return;distBusy=true;const v=interfaceVersion;const controls=[...$('distPanel').querySelectorAll('button,input,textarea')].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);try{if(!await verifyAccess(true)||!distAllowed()||v!==interfaceVersion)return;const {error}=await supabase.rpc(rpc,args);if(error)throw error;if(v===interfaceVersion&&distAllowed()){distBusy=false;await distLoad();}}catch(e){if(v===interfaceVersion&&distAllowed())setMessage('distMessage',tr(evError(e)),'error');}finally{distBusy=false;controls.forEach(x=>x.disabled=false);}}
     $('distRefresh').onclick=()=>{if(!distDirty||confirm(tr('¿Descartar cambios sin confirmar?')))distLoad();};$('distSave').onclick=()=>{const n=Number($('distMinimum').value);if(!Number.isSafeInteger(n)||n<1){setMessage('distMessage',tr('Mínimo inválido.'),'error');return;}if((!distDirty||confirm(tr('¿Descartar cambios sin confirmar?')))&&confirm(tr('¿Cambiar el mínimo?')))distAction('set_clan_distribution_minimum',{p_minimum:n});};
+
+
+    // Manual distribution: local only; no storage or write RPCs.
+
+    function manualDistAllowed(){return distAllowed()&&!distBusy;}
+    function manualDistClear(){
+      manualDistGeneration++;manualDistNames=[];
+      for(const id of ['manualDistFile','manualDistAmount'])$(id).value='';
+      $('manualDistVault').checked=false;
+      for(const id of ['manualDistReport','manualDistStatus'])$(id).textContent='';
+      manualDistRender();
+    }
+    function manualDistClose(){if($('manualDistDialog').open)$('manualDistDialog').close();manualDistClear();}
+    function manualDistCalc(){
+      const total=Number($('manualDistAmount').value),n=manualDistNames.length,include=$('manualDistVault').checked;
+      if(!n||!Number.isSafeInteger(total)||total<1)return null;
+      const divisor=n+Number(include),share=Math.floor(total/divisor),rest=total-share*divisor;
+      return {total,n,share,rest,vault:rest+(include?share:0),vaultShare:include?share:0};
+    }
+    function manualDistRender(){
+      const result=manualDistCalc(),summary=$('manualDistSummary'),rows=$('manualDistRows');
+      summary.replaceChildren();rows.replaceChildren();
+      const line=(label,value)=>summary.append(distEl('p',tr(label)+': '+formatNumber(value)));
+      line('Participantes',manualDistNames.length);
+      if(result){line('Diamantes por miembro',result.share);line('Total integrantes',result.share*result.n);line('Parte equitativa de la bóveda',result.vaultShare);line('Sobrante',result.rest);line('Total para la bóveda',result.vault);line('Total repartido',result.total);}
+      for(const name of manualDistNames){const row=document.createElement('tr');row.append(distEl('td',name),distEl('td',result?formatNumber(result.share):'—'));rows.append(row);}
+      $('manualDistCopy').disabled=!result;
+    }
+    $('manualDistOpen').onclick=async()=>{
+      if(!manualDistAllowed())return;
+      const version=interfaceVersion,uid=currentUser.id;
+      if(!await verifyAccess(true)||!manualDistAllowed()||version!==interfaceVersion||uid!==currentUser?.id)return;
+      if(!$('manualDistDialog').open){manualDistClear();$('manualDistDialog').showModal();}
+    };
+    $('manualDistFile').onchange=async()=>{
+      if(!manualDistAllowed()||!$('manualDistDialog').open)return;
+      const file=$('manualDistFile').files[0],generation=++manualDistGeneration,version=interfaceVersion;
+      manualDistNames=[];$('manualDistReport').textContent='';$('manualDistStatus').textContent='';manualDistRender();
+      if(!file)return;
+      const valid=()=>generation===manualDistGeneration&&version===interfaceVersion&&manualDistAllowed()&&$('manualDistDialog').open;
+      if(!/\.txt$/i.test(file.name)||!file.size||file.size>1048576){$('manualDistReport').textContent=tr('Seleccioná un TXT de hasta 1 MB.');return;}
+      try{const parsed=evParseAttendance(await file.arrayBuffer());if(!valid())return;
+        manualDistNames=[...parsed.names.values()];
+        $('manualDistReport').textContent=tr('Participantes')+': '+manualDistNames.length+' · '+tr('Duplicados omitidos')+': '+parsed.duplicates+' · '+tr('Otros gremios')+': '+parsed.foreign;
+        manualDistRender();
+      }catch(e){if(valid())$('manualDistReport').textContent=tr('Archivo inválido o sin participantes LIONS.');}
+    };
+    for(const id of ['manualDistAmount','manualDistVault'])$(id).oninput=()=>{if(manualDistAllowed()){$('manualDistStatus').textContent='';manualDistRender();}};
+    $('manualDistClear').onclick=()=>{if(manualDistAllowed())manualDistClear();};
+    $('manualDistClose').onclick=manualDistClose;
+    $('manualDistDialog').addEventListener('close',()=>{if(!$('manualDistDialog').open)manualDistClear();});
+    $('manualDistCopy').onclick=async()=>{
+      if(!manualDistAllowed()||!$('manualDistDialog').open)return;
+      const r=manualDistCalc();if(!r)return;
+      const generation=manualDistGeneration;
+      const safeName=name=>name.replace(/[\\`*_~|<>@]/g,'\\$&');
+      const message=['💎 '+tr('REPARTO DE DIAMANTES')+' — LIONS','',...manualDistNames.map(name=>safeName(name)+' — '+formatNumber(r.share)+' 💎'),'',tr('Participantes')+': '+r.n,tr('Total para la bóveda')+': '+formatNumber(r.vault)+' 💎',tr('Total repartido')+': '+formatNumber(r.total)+' 💎'].join('\n');
+      try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(message);else{const area=document.createElement('textarea');area.value=message;$('manualDistDialog').append(area);area.select();try{if(!document.execCommand('copy'))throw Error('copy');}finally{area.remove();}}if(generation===manualDistGeneration&&$('manualDistDialog').open)$('manualDistStatus').textContent=tr('Copiado para Discord.');}
+      catch(e){if(generation===manualDistGeneration&&$('manualDistDialog').open)$('manualDistStatus').textContent=tr('No se pudo copiar. Revisá los permisos del navegador.');}
+    };
 
     supabase.auth.onAuthStateChange((event, session) => {
 
