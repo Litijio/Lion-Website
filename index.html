@@ -1118,7 +1118,8 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
 <label for="manualDistAmount">Diamantes a repartir</label><input id="manualDistAmount" type="number" min="1" step="1" inputmode="numeric">
 <label style="display:flex;align-items:center;gap:9px;margin-top:14px"><input id="manualDistVault" type="checkbox" style="width:auto">Incluir a la bóveda en el reparto equitativo</label>
 <div id="manualDistSummary" class="management-box" aria-live="polite"></div>
-<div class="event-members"><table style="min-width:0"><thead><tr><th>Nombre del Personaje</th><th>Diamantes</th></tr></thead><tbody id="manualDistRows"></tbody></table></div>
+<div style="margin:14px 0"><label for="manualDistNewName">Agregar integrante</label><div style="display:flex;gap:8px;align-items:center"><input id="manualDistNewName" type="text" maxlength="100" placeholder="Nombre del Personaje" autocomplete="off"><button id="manualDistAdd" type="button" class="secondary">Agregar</button></div></div>
+<div class="event-members"><table style="min-width:0"><thead><tr><th>Nombre del Personaje</th><th>Diamantes</th><th>Acción</th></tr></thead><tbody id="manualDistRows"></tbody></table></div>
 <p id="manualDistStatus" role="status"></p>
 <div class="management-actions"><button id="manualDistCopy" type="button" class="positive" disabled>Copiar para Discord</button><button id="manualDistClear" type="button" class="secondary">Limpiar</button><button id="manualDistClose" type="button" class="secondary">Cerrar</button></div>
 </dialog>
@@ -1601,6 +1602,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       'Hora local de tu dispositivo':['Your device local time','Horário local do seu dispositivo']
     });
     Object.assign(translations, {"Reparto manual": ["Manual distribution", "Distribuição manual"], "Cálculo local, sin modificar el saldo de la bóveda.": ["Local calculation; vault balance is not changed.", "Cálculo local, sem alterar o saldo do cofre."], "Cargar archivo TXT": ["Load TXT file", "Carregar arquivo TXT"], "Diamantes a repartir": ["Diamonds to distribute", "Diamantes a distribuir"], "Incluir a la bóveda en el reparto equitativo": ["Include the vault as an equal participant", "Incluir o cofre na divisão igualitária"], "Diamantes por miembro": ["Diamonds per member", "Diamantes por membro"], "Parte equitativa de la bóveda": ["Vault equal share", "Parte igualitária do cofre"], "Sobrante": ["Remainder", "Sobra"], "Total para la bóveda": ["Total for the vault", "Total para o cofre"], "Total repartido": ["Total distributed", "Total distribuído"], "Copiar para Discord": ["Copy for Discord", "Copiar para Discord"], "Copiado para Discord.": ["Copied for Discord.", "Copiado para Discord."], "No se pudo copiar. Revisá los permisos del navegador.": ["Copy failed. Check browser permissions.", "Não foi possível copiar. Verifique as permissões do navegador."], "REPARTO DE DIAMANTES": ["DIAMOND DISTRIBUTION", "DISTRIBUIÇÃO DE DIAMANTES"], "Otros gremios": ["Other guilds", "Outras guildas"], "Nombre del Personaje": ["Character name", "Nome do personagem"]});
+    Object.assign(translations, {"Agregar integrante": ["Add member", "Adicionar integrante"], "Agregar": ["Add", "Adicionar"], "Quitar": ["Remove", "Remover"], "Acción": ["Action", "Ação"], "El integrante ya está en la lista.": ["Member is already on the list.", "O integrante já está na lista."], "Ingresá un nombre válido.": ["Enter a valid name.", "Insira um nome válido."], "Integrante agregado.": ["Member added.", "Integrante adicionado."], "Integrante quitado.": ["Member removed.", "Integrante removido."], "Integrantes importados": ["Imported members", "Integrantes importados"]});
     let manualDistNames=[],manualDistGeneration=0;
     function tr(value) {
       if (language==='es' || typeof value !== 'string') return value;
@@ -4205,7 +4207,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     function manualDistAllowed(){return distAllowed()&&!distBusy;}
     function manualDistClear(){
       manualDistGeneration++;manualDistNames=[];
-      for(const id of ['manualDistFile','manualDistAmount'])$(id).value='';
+      for(const id of ['manualDistFile','manualDistAmount','manualDistNewName'])$(id).value='';
       $('manualDistVault').checked=false;
       for(const id of ['manualDistReport','manualDistStatus'])$(id).textContent='';
       manualDistRender();
@@ -4217,13 +4219,23 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       const divisor=n+Number(include),share=Math.floor(total/divisor),rest=total-share*divisor;
       return {total,n,share,rest,vault:rest+(include?share:0),vaultShare:include?share:0};
     }
+    function manualDistSort(){manualDistNames.sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base',numeric:false})||a.localeCompare(b,'es'));}
+    function manualDistEditable(){return manualDistAllowed()&&$('manualDistDialog').open;}
+    function manualDistAdd(){
+      if(!manualDistEditable())return;
+      const input=$('manualDistNewName'),name=input.value.trim(),status=$('manualDistStatus');
+      if(!name||/[\x00-\x1f\x7f]/.test(name)){status.textContent=tr('Ingresá un nombre válido.');return;}
+      if(manualDistNames.some(n=>evImportKey(n)===evImportKey(name))){status.textContent=tr('El integrante ya está en la lista.');return;}
+      manualDistGeneration++;manualDistNames.push(name);input.value='';manualDistRender();status.textContent=tr('Integrante agregado.');input.focus();
+    }
     function manualDistRender(){
+      manualDistSort();
       const result=manualDistCalc(),summary=$('manualDistSummary'),rows=$('manualDistRows');
       summary.replaceChildren();rows.replaceChildren();
       const line=(label,value)=>summary.append(distEl('p',tr(label)+': '+formatNumber(value)));
       line('Participantes',manualDistNames.length);
       if(result){line('Diamantes por miembro',result.share);line('Total integrantes',result.share*result.n);line('Parte equitativa de la bóveda',result.vaultShare);line('Sobrante',result.rest);line('Total para la bóveda',result.vault);line('Total repartido',result.total);}
-      for(const name of manualDistNames){const row=document.createElement('tr');row.append(distEl('td',name),distEl('td',result?formatNumber(result.share):'—'));rows.append(row);}
+      for(const name of manualDistNames){const row=document.createElement('tr'),cell=document.createElement('td'),remove=distEl('button',tr('Quitar'));remove.type='button';remove.className='danger small-button';remove.setAttribute('aria-label',tr('Quitar')+' '+name);remove.onclick=()=>{if(!manualDistEditable())return;manualDistGeneration++;manualDistNames=manualDistNames.filter(n=>n!==name);manualDistRender();$('manualDistStatus').textContent=tr('Integrante quitado.');};cell.append(remove);row.append(distEl('td',name),distEl('td',result?formatNumber(result.share):'—'),cell);rows.append(row);}
       $('manualDistCopy').disabled=!result;
     }
     $('manualDistOpen').onclick=async()=>{
@@ -4241,11 +4253,13 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       if(!/\.txt$/i.test(file.name)||!file.size||file.size>1048576){$('manualDistReport').textContent=tr('Seleccioná un TXT de hasta 1 MB.');return;}
       try{const parsed=evParseAttendance(await file.arrayBuffer());if(!valid())return;
         manualDistNames=[...parsed.names.values()];
-        $('manualDistReport').textContent=tr('Participantes')+': '+manualDistNames.length+' · '+tr('Duplicados omitidos')+': '+parsed.duplicates+' · '+tr('Otros gremios')+': '+parsed.foreign;
+        $('manualDistReport').textContent=tr('Integrantes importados')+': '+manualDistNames.length+' · '+tr('Duplicados omitidos')+': '+parsed.duplicates+' · '+tr('Otros gremios')+': '+parsed.foreign;
         manualDistRender();
       }catch(e){if(valid())$('manualDistReport').textContent=tr('Archivo inválido o sin participantes LIONS.');}
     };
     for(const id of ['manualDistAmount','manualDistVault'])$(id).oninput=()=>{if(manualDistAllowed()){$('manualDistStatus').textContent='';manualDistRender();}};
+    $('manualDistAdd').onclick=manualDistAdd;
+    $('manualDistNewName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();manualDistAdd();}});
     $('manualDistClear').onclick=()=>{if(manualDistAllowed())manualDistClear();};
     $('manualDistClose').onclick=manualDistClose;
     $('manualDistDialog').addEventListener('close',()=>{if(!$('manualDistDialog').open)manualDistClear();});
