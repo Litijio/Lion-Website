@@ -1099,7 +1099,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     <div id="publicEventsAnchor" hidden></div>
     <section id="eventsPanel" class="panel hidden">
       <h2>Eventos LIONS</h2>
-      <div class="form-grid"><input id="evSearch" type="search" placeholder="Buscar evento o código"><select id="evStatus"><option value="">Todos los estados</option><option value="open">Abiertos</option><option value="closed">Cerrados</option><option value="cancelled">Anulados</option></select></div>
+      <div class="field" style="margin-bottom:12px"><label for="evParticipation">Mostrar eventos</label><select id="evParticipation"><option value="all">Todos los eventos</option><option value="mine">Solo eventos en los que participé</option></select></div><div class="form-grid"><input id="evSearch" type="search" placeholder="Buscar evento o código"><select id="evStatus"><option value="">Todos los estados</option><option value="open">Abiertos</option><option value="closed">Cerrados</option><option value="cancelled">Anulados</option></select></div>
       <div class="management-actions"><button id="evRefresh" class="secondary">Actualizar</button><button id="evHide" class="secondary">Cerrar listado</button></div>
       <div id="evMessage" class="status"></div>
       <div class="table-wrap"><table><thead><tr><th>Código</th><th>Evento</th><th>Fecha</th><th>Puntos</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="evRows"></tbody></table></div>
@@ -1604,6 +1604,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     Object.assign(translations, {"Reparto manual": ["Manual distribution", "Distribuição manual"], "Cálculo local, sin modificar el saldo de la bóveda.": ["Local calculation; vault balance is not changed.", "Cálculo local, sem alterar o saldo do cofre."], "Cargar archivo TXT": ["Load TXT file", "Carregar arquivo TXT"], "Diamantes a repartir": ["Diamonds to distribute", "Diamantes a distribuir"], "Incluir a la bóveda en el reparto equitativo": ["Include the vault as an equal participant", "Incluir o cofre na divisão igualitária"], "Diamantes por miembro": ["Diamonds per member", "Diamantes por membro"], "Parte equitativa de la bóveda": ["Vault equal share", "Parte igualitária do cofre"], "Sobrante": ["Remainder", "Sobra"], "Total para la bóveda": ["Total for the vault", "Total para o cofre"], "Total repartido": ["Total distributed", "Total distribuído"], "Copiar para Discord": ["Copy for Discord", "Copiar para Discord"], "Copiado para Discord.": ["Copied for Discord.", "Copiado para Discord."], "No se pudo copiar. Revisá los permisos del navegador.": ["Copy failed. Check browser permissions.", "Não foi possível copiar. Verifique as permissões do navegador."], "REPARTO DE DIAMANTES": ["DIAMOND DISTRIBUTION", "DISTRIBUIÇÃO DE DIAMANTES"], "Otros gremios": ["Other guilds", "Outras guildas"], "Nombre del Personaje": ["Character name", "Nome do personagem"]});
     Object.assign(translations, {"Agregar integrante": ["Add member", "Adicionar integrante"], "Agregar": ["Add", "Adicionar"], "Quitar": ["Remove", "Remover"], "Acción": ["Action", "Ação"], "El integrante ya está en la lista.": ["Member is already on the list.", "O integrante já está na lista."], "Ingresá un nombre válido.": ["Enter a valid name.", "Insira um nome válido."], "Integrante agregado.": ["Member added.", "Integrante adicionado."], "Integrante quitado.": ["Member removed.", "Integrante removido."], "Integrantes importados": ["Imported members", "Integrantes importados"]});
     let manualDistNames=[],manualDistGeneration=0;
+    Object.assign(translations,{"Mostrar eventos":["Show events","Mostrar eventos"],"Todos los eventos":["All events","Todos os eventos"],"Solo eventos en los que participé":["Only events I attended","Apenas eventos em que participei"],"No se pudo consultar tu asistencia.":["Could not load your attendance.","Não foi possível consultar sua presença."]});
     function tr(value) {
       if (language==='es' || typeof value !== 'string') return value;
       const key=value.trim().replace(/\s+/g,' '), translated=translations[key]?.[language==='en'?0:1];
@@ -3371,7 +3372,29 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       );
     }
 
+    // Navigation preferences only; never persist credentials or form drafts.
+    let navRestoring=true;
+    const navFilters=['evSearch','evStatus','evParticipation','auStatus','memberFilter','weekFilter','recordSort','recordSearch','bioFilter'];
+    function navRead(uid){try{return JSON.parse(sessionStorage.getItem('lions-nav:'+uid)||'null');}catch{return null;}}
+    function navSave(){if(navRestoring||!currentUser||!(isActive||isMaster))return;try{sessionStorage.setItem('lions-nav:'+currentUser.id,JSON.stringify({section:clanSection||'members',tab:auTab,filters:Object.fromEntries(navFilters.map(id=>[id,$(id).value])),scroll:window.scrollY}));}catch{}}
+    function navRestoreFilters(saved){for(const id of navFilters){const el=$(id),value=saved?.filters?.[id];if(typeof value==='string'&&(el.tagName!=='SELECT'||Array.from(el.options).some(o=>o.value===value)))el.value=value;}}
+    async function navRestore(saved,version){
+      if(version!==interfaceVersion)return;
+      const key=saved?.section||'members';
+      const allowed=['members','events','auctions','sales','fanArt','raffles',...(isAdmin?['skills']:[])];
+      if(!allowed.includes(key))return;
+      selectClanSection(key==='members'||key==='skills'?null:key,key);
+      navRestoreFilters(saved);
+      if(key==='auctions'){const tab=['active','history','distribution'].includes(saved?.tab)&& (saved.tab!=='distribution'||isMaster)?saved.tab:'active';auChooseTab(tab,false);if(tab==='distribution')await distLoad();else{navRestoreFilters(saved);await auLoad();}void distCountLoad();}
+      else if(key==='events')await evLoad();else if(key==='sales')await salesLoad();else if(key==='fanArt')await fanLoad();else if(key==='raffles')await raffleLoad();else if(key==='members'&&isAdmin){renderMemberSelector();await loadWeeklyRecords();}
+      if(version===interfaceVersion&&Number.isFinite(saved?.scroll))requestAnimationFrame(()=>{if(version===interfaceVersion)window.scrollTo(0,Math.max(0,saved.scroll));});
+    }
+    window.addEventListener('pagehide',navSave);
+    document.addEventListener('change',e=>{if(navFilters.includes(e.target.id))navSave();});
+    document.addEventListener('input',e=>{if(navFilters.includes(e.target.id))navSave();});
     async function updateInterface(session) {
+      const savedNav=session?.user?navRead(session.user.id):null;
+      navRestoring=true;
 
       const version = ++interfaceVersion;
 
@@ -3499,6 +3522,8 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
           await loadWeeklyRecords();
           await loadAudit();
         }
+        await navRestore(savedNav,version);
+        if(version===interfaceVersion){navRestoring=false;navSave();}
 
       } catch (error) {
 
@@ -3547,7 +3572,9 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
 
       $('logoutButton').disabled = true;
 
+      const logoutUid=currentUser?.id;
       const { error } = await supabase.auth.signOut();
+      if(!error&&logoutUid){try{sessionStorage.removeItem('lions-nav:'+logoutUid);}catch{}}
 
       if (error) {
 
@@ -3558,7 +3585,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
 
     // V3.0 — Eventos LIONS
     let evList=[], evTypes=[], evRoster=[], evSelected=new Set(), evPageNumber=1, evEditing=null, evBusy=false, evRequest=0, evDetailRequest=0;
-    let evDetailId=null;
+    let evDetailId=null, evOwnAttendance=new Set(), evOwnAttendanceReady=false;
     const evLabels={open:tr("Abierto"),closed:tr("Cerrado"),cancelled:tr("Anulado"),pending:tr("Pendiente"),sold:tr("Vendido")};
     const evCode=e=>'LIONS-'+String(e.event_number).padStart(6,'0');
     const evToday=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'}).format(new Date());
@@ -3622,6 +3649,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       if (section === 'sales') show('salesPanel');
       if (section === 'events') show('eventsPanel');
       if (section === 'auctions') show('auPanel');
+      navSave();
     }
     for (const b of document.querySelectorAll('[data-admin-module]')) b.onclick=()=>{
       if(!(isActive || isMaster))return;
@@ -3638,7 +3666,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     };
     function evReset(){
       if(clanSection==='events') selectClanSection(null);
-      evAuditReset();evRequest++;evDetailRequest++;evDetailId=null;evList=[];evRoster=[];evTypes=[];evSelected.clear();evEditing=null;
+      evAuditReset();evRequest++;evDetailRequest++;evDetailId=null;evList=[];evOwnAttendance.clear();evOwnAttendanceReady=false;evRoster=[];evTypes=[];evSelected.clear();evEditing=null;
       hide('evView');hide('eventsPanel');hide('evDetail');$('evRows').innerHTML='';$('evDetail').innerHTML='';$('evMembers').innerHTML='';$('evDrops').innerHTML='';$('evForm').reset();$('evCatalogForm').reset();
       for(const id of ['evDialog','evCatalogDialog'])if($(id).open)$(id).close();
     }
@@ -3741,12 +3769,14 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     async function evLoad(){
       if(clanSection!=='events'||!await verifyAccess()||clanSection!=='events')return;
       const version=interfaceVersion,request=++evRequest;setMessage('evMessage',tr("Cargando eventos..."));
-      try{const rows=await fetchAllRows(()=>supabase.from('events').select('*').order('event_date',{ascending:false}).order('event_number',{ascending:false}));evGuard(version);if(request!==evRequest)return;evList=rows;evPageNumber=1;evRender();setMessage('evMessage',rows.length+tr(" eventos registrados."),'success');}
+      try{const rows=await fetchAllRows(()=>supabase.from('events').select('*').order('event_date',{ascending:false}).order('event_number',{ascending:false}));evGuard(version);if(request!==evRequest)return;evList=rows;evOwnAttendanceReady=false;evOwnAttendance.clear();evPageNumber=1;evRender();setMessage('evMessage',rows.length+tr(" eventos registrados."),'success');
+        const uid=currentUser.id;
+        try {const own=await fetchAllRows(()=>supabase.from('event_attendance').select('event_id').eq('user_id',uid).order('event_id'));evGuard(version);if(request!==evRequest||currentUser.id!==uid)return;evOwnAttendance=new Set(own.map(a=>a.event_id));evOwnAttendanceReady=true;evRender();}catch(err){if(version===interfaceVersion&&request===evRequest&&$('evParticipation').value==='mine')setMessage('evMessage',tr('No se pudo consultar tu asistencia.'),'error');}}
       catch(e){if(version===interfaceVersion&&request===evRequest)setMessage('evMessage',evError(e),'error');}
     }
     function evRender(){
       const q=$('evSearch').value.toLowerCase().trim(),s=$('evStatus').value;
-      const rows=evList.filter(e=>(!s||e.status===s)&&(!q||(e.event_name+' '+evCode(e)).toLowerCase().includes(q)));
+      const rows=evList.filter(e=>($('evParticipation').value!=='mine'||(evOwnAttendanceReady&&evOwnAttendance.has(e.id)))&&(!s||e.status===s)&&(!q||(e.event_name+' '+evCode(e)).toLowerCase().includes(q)));
       const pages=Math.max(1,Math.ceil(rows.length/10));evPageNumber=Math.min(pages,Math.max(1,evPageNumber));
       $('evRows').innerHTML=rows.slice((evPageNumber-1)*10,evPageNumber*10).map(e=>`<tr><td>${escapeHtml(evCode(e))}</td><td>${escapeHtml(e.event_name)}</td><td>${formatDate(e.event_date)}</td><td>${formatNumber(e.points)}</td><td>${escapeHtml(evLabels[e.status]||e.status)}</td><td><button class="small-button secondary" data-event="${escapeHtml(e.id)}">${tr("Ver detalle")}</button></td></tr>`).join('')||("<tr><td colspan=\"6\">"+tr("Sin eventos.")+"</td></tr>");
       $('evPage').textContent=`${tr("Página")} ${evPageNumber} ${tr("de")} ${pages}`;$('evPrev').disabled=evPageNumber===1;$('evNext').disabled=evPageNumber===pages;
@@ -3841,7 +3871,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     function evCatalogOptions(selected=''){$('evCatalogSelect').replaceChildren(new Option(tr("Nuevo tipo"),''),...evTypes.map(t=>new Option(t.name+' · '+t.points+' pts',t.id)));$('evCatalogSelect').value=selected;evCatalogFields();}
     async function evOpenCatalog(){if(evBusy||!await verifyAccess(true))return;const version=interfaceVersion;try{evTypes=await evLoadTypes();evGuard(version);if(!isAdmin)return;evCatalogOptions();setMessage('evCatalogMessage','');$('evCatalogDialog').showModal();}catch(err){setMessage('evAdminMessage',evError(err),'error');}}
     $('evCatalogForm').onsubmit=async e=>{e.preventDefault();if(evBusy)return;evBusy=true;$('evCatalogSave').disabled=true;$('evCatalogClose').disabled=true;const version=interfaceVersion;try{if(!await verifyAccess(true))throw new Error(tr("Acceso no autorizado."));const points=Number($('evCatalogPoints').value),name=$('evCatalogName').value.trim();if(!name||$('evCatalogPoints').value===''||!Number.isInteger(points)||points<0||points>2147483647)throw new Error(tr("Datos inválidos."));const id=await evRpc('save_event_type',{p_name:name,p_points:points,p_id:$('evCatalogSelect').value||null});evGuard(version);evTypes=await evLoadTypes();evGuard(version);evCatalogOptions(id);setMessage('evCatalogMessage',tr("Tipo guardado correctamente."),'success');}catch(err){setMessage('evCatalogMessage',evError(err),'error');}finally{evBusy=false;$('evCatalogSave').disabled=false;$('evCatalogClose').disabled=false;}};
-    $('evRefresh').onclick=()=>evLoad();$('evHide').onclick=()=>selectClanSection(null);$('evSearch').oninput=$('evStatus').onchange=()=>{evPageNumber=1;evRender();};$('evPrev').onclick=()=>{evPageNumber--;evRender();};$('evNext').onclick=()=>{evPageNumber++;evRender();};$('evRows').onclick=e=>{const b=e.target.closest('[data-event]');if(b)evShowDetail(b.dataset.event);};$('evNew').onclick=()=>evOpenForm();$('evCatalog').onclick=evOpenCatalog;$('evCatalogSelect').onchange=evCatalogFields;$('evType').onchange=evRenderPoints;$('evMemberSearch').oninput=evRenderMembers;$('evSelectAll').onclick=()=>{evVisibleMembers().forEach(p=>evSelected.add(p.user_id));evRenderMembers();};$('evClearAll').onclick=()=>{evSelected.clear();evRenderMembers();};$('evAddDrop').onclick=evAddDrop;$('evForm').onsubmit=evSubmit;$('evFormClose').onclick=()=>{if(!evBusy)$('evDialog').close();};$('evCatalogClose').onclick=()=>{if(!evBusy)$('evCatalogDialog').close();};for(const id of ['evDialog','evCatalogDialog'])$(id).addEventListener('cancel',e=>{if(evBusy)e.preventDefault();});
+    $('evParticipation').onchange=()=>{evPageNumber=1;if($('evParticipation').value==='mine'&&!evOwnAttendanceReady)evLoad();else evRender();};$('evRefresh').onclick=()=>evLoad();$('evHide').onclick=()=>selectClanSection(null);$('evSearch').oninput=$('evStatus').onchange=()=>{evPageNumber=1;evRender();};$('evPrev').onclick=()=>{evPageNumber--;evRender();};$('evNext').onclick=()=>{evPageNumber++;evRender();};$('evRows').onclick=e=>{const b=e.target.closest('[data-event]');if(b)evShowDetail(b.dataset.event);};$('evNew').onclick=()=>evOpenForm();$('evCatalog').onclick=evOpenCatalog;$('evCatalogSelect').onchange=evCatalogFields;$('evType').onchange=evRenderPoints;$('evMemberSearch').oninput=evRenderMembers;$('evSelectAll').onclick=()=>{evVisibleMembers().forEach(p=>evSelected.add(p.user_id));evRenderMembers();};$('evClearAll').onclick=()=>{evSelected.clear();evRenderMembers();};$('evAddDrop').onclick=evAddDrop;$('evForm').onsubmit=evSubmit;$('evFormClose').onclick=()=>{if(!evBusy)$('evDialog').close();};$('evCatalogClose').onclick=()=>{if(!evBusy)$('evCatalogDialog').close();};for(const id of ['evDialog','evCatalogDialog'])$(id).addEventListener('cancel',e=>{if(evBusy)e.preventDefault();});
 
     // V4 — Subastas LIONS
     let auRows=[], auRequest=0, auBusy=false, auDrops=[], auLoading=0, auFingerprint=null;
@@ -4187,7 +4217,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
     function distCountReset(){distCountRequest++;$('distView').textContent=tr('DISTRIBUCIÓN');$('distView').classList.remove('dist-attention');}
     function distCountRender(rows){const n=rows.filter(d=>d.status==='pending').length; $('distView').textContent=tr('DISTRIBUCIÓN')+(n?' ('+n+')':'');$('distView').classList.toggle('dist-attention',n>0);}
     async function distCountLoad(){if(!isMaster||!currentUser||clanSection!=='auctions'||distCountBusy)return;distCountBusy=true;const r=++distCountRequest,v=interfaceVersion;try{const {data,error}=await supabase.rpc('get_clan_distributions');if(!error&&r===distCountRequest&&v===interfaceVersion&&isMaster&&clanSection==='auctions')distCountRender(data||[]);}catch(e){/* keep last confirmed count */}finally{distCountBusy=false;}}
-    function auChooseTab(tab,load=true){if(tab==='distribution'&&!isMaster)return;if(distBusy&&load)return;if(auTab==='distribution'&&tab!=='distribution'&&load&&distDirty&&!confirm(tr('¿Descartar cambios sin confirmar?')))return;auTab=tab;for(const [id,key] of [['auActiveTab','active'],['auHistoryTab','history'],['distView','distribution']])$(id).setAttribute('aria-pressed',String(tab===key));$('auContent').classList.toggle('hidden',tab==='distribution');if(tab==='distribution'){show('distPanel');if(load)distLoad();}else{distReset();$('auStatus').value=tab==='active'?'active':'finished';if(load&&clanSection==='auctions')auLoad();}if(load)void distCountLoad();}
+    function auChooseTab(tab,load=true){if(tab==='distribution'&&!isMaster)return;if(distBusy&&load)return;if(auTab==='distribution'&&tab!=='distribution'&&load&&distDirty&&!confirm(tr('¿Descartar cambios sin confirmar?')))return;auTab=tab;for(const [id,key] of [['auActiveTab','active'],['auHistoryTab','history'],['distView','distribution']])$(id).setAttribute('aria-pressed',String(tab===key));$('auContent').classList.toggle('hidden',tab==='distribution');if(tab==='distribution'){show('distPanel');if(load)distLoad();}else{distReset();$('auStatus').value=tab==='active'?'active':'finished';if(load&&clanSection==='auctions')auLoad();}if(load){void distCountLoad();navSave();}}
     $('auActiveTab').onclick=()=>auChooseTab('active');$('auHistoryTab').onclick=()=>auChooseTab('history');$('distView').onclick=()=>auChooseTab('distribution');
     setInterval(()=>void distCountLoad(),30000);
 
