@@ -875,6 +875,8 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
 #evAuditDetail{margin-top:18px;border-color:#c09a5e}
 #evAuditDetail h3{color:#e8c780}
 @media(max-width:620px){.ev-audit-stats{grid-template-columns:1fr}.ev-audit-stats>div{padding:10px}.ev-audit-stats strong{font-size:22px}}
+
+#auList .au-live-leader{color:#6ee7a0;text-align:right;font-weight:700;overflow-wrap:anywhere;margin:0 0 8px auto;max-width:100%;font-size:15px}
 </style>
 </head>
 
@@ -1597,7 +1599,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       'El período compensatorio terminó. Cerrá y volvé a abrir el formulario.':['The compensation period has ended. Close and reopen the form.','O período compensatório terminou. Feche e reabra o formulário.']
     });
     Object.assign(translations,{"IMPORTAR ASISTENCIA (.TXT)": ["IMPORT ATTENDANCE (.TXT)", "IMPORTAR PRESENÇA (.TXT)"], "La importación reemplaza la selección actual. ¿Continuar?": ["Import replaces the current selection. Continue?", "A importação substitui a seleção atual. Continuar?"], "Archivo inválido o sin participantes LIONS.": ["Invalid file or no LIONS participants.", "Arquivo inválido ou sem participantes LIONS."], "Seleccioná un TXT de hasta 1 MB.": ["Select a TXT up to 1 MB.", "Selecione um TXT de até 1 MB."], "Reconocidos": ["Matched", "Reconhecidos"], "Sin registrar": ["Unregistered", "Não registrados"], "Inactivos": ["Inactive", "Inativos"], "Nombres ambiguos": ["Ambiguous names", "Nomes ambíguos"], "Duplicados omitidos": ["Duplicates skipped", "Duplicados ignorados"], "Otros gremios omitidos": ["Other guilds skipped", "Outras guildas ignoradas"], "Revisá la selección y agregá integrantes manualmente si corresponde.": ["Review the selection and add members manually if needed.", "Revise a seleção e adicione integrantes manualmente se necessário."], "No se pudo leer el archivo.": ["Could not read the file.", "Não foi possível ler o arquivo."]});
-    Object.assign(translations, {'Para aumentar una oferta activa, debés superar tu propia oferta anterior en al menos un 5 %. Si retirás tu oferta, podés volver a participar desde el mínimo inicial de la subasta. Las ofertas de otros participantes no afectan tu monto.':['To increase an active bid, you must raise your own previous bid by at least 5%. If you withdraw your bid, you may bid again starting from the auction’s initial minimum. Other participants’ bids do not affect your amount.','Para aumentar um lance ativo, você deve superar seu lance anterior em pelo menos 5%. Se retirar seu lance, poderá participar novamente a partir do mínimo inicial do leilão. Os lances de outros participantes não afetam seu valor.']});
+    Object.assign(translations, {'Para aumentar una oferta activa, debés superar tu propia oferta anterior en al menos un diamante. Si retirás tu oferta, podés volver a participar desde el mínimo inicial de la subasta. Las ofertas de otros participantes no afectan tu monto.':['To increase an active bid, you must raise your own previous bid by at least one diamond. If you withdraw your bid, you may bid again starting from the auction’s initial minimum. Other participants’ bids do not affect your amount.','Para aumentar um lance ativo, você deve superar seu lance anterior em pelo menos um diamante. Se retirar seu lance, poderá participar novamente a partir do mínimo inicial do leilão. Os lances de outros participantes não afetam seu valor.']});
     Object.assign(translations,{
       'Tiempo restante':['Time remaining','Tempo restante'],
       'Subasta finalizada':['Auction ended','Leilão encerrado'],
@@ -3936,7 +3938,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
         const owners=new Set(owned.map(x=>x.user_id));
         const eligible=players.filter(x=>!owners.has(x.user_id));
         if(eligible.some(x=>!Number.isFinite(Number(x.cp))||Number(x.cp)<=0))throw Error(auPartialText('Participante sin CP válido.','Participant without valid CP.','Participante sem CP válido.'));
-        const refs=[['CP','≤160k: 0 · ≤200k: 1 · ≤260k: 2 · >260k: 3'],[auPW(7),'B: 0 · A: 1 · S: 2'],[auPartialText('Diamantes','Diamonds','Diamantes'),auPartialText('Primera oferta: 1; +1 si supera la anterior en más del 5%.','First bid: 1; +1 if more than 5% above previous.','Primeiro lance: 1; +1 se superar o anterior em mais de 5%.')],[auPW(9),auPartialText('Sin condición: — · Prioridad: 0/1 · Obligatoria: solo compatibles (+1)','None: — · Priority: 0/1 · Mandatory: eligible only (+1)','Sem condição: — · Prioridade: 0/1 · Obrigatória: apenas compatíveis (+1)')],[auPW(10),'0 / 1'],[auPW(8),auPartialText('Evento de origen y seis días anteriores + compensación','Origin event and six preceding days + compensation','Evento de origem e seis dias anteriores + compensação')]];
+        const refs=[['CP','≤160k: 0 · ≤200k: 1 · ≤260k: 2 · >260k: 3'],[auPW(7),'B: 0 · A: 1 · S: 2'],[auPartialText('Diamantes','Diamonds','Diamantes'),auPartialText('1 punto por cada 500 diamantes ofertados.','1 point per 500 diamonds bid.','1 ponto a cada 500 diamantes ofertados.')],[auPW(9),auPartialText('Sin condición: — · Prioridad: 0/1 · Obligatoria: solo compatibles (+1)','None: — · Priority: 0/1 · Mandatory: eligible only (+1)','Sem condição: — · Prioridade: 0/1 · Obrigatória: apenas compatíveis (+1)')],[auPW(10),'0 / 1'],[auPW(8),auPartialText('Evento de origen y seis días anteriores + compensación','Origin event and six preceding days + compensation','Evento de origem e seis dias anteriores + compensação')]];
         for(const ref of refs)auPartialCells($('auPartialRefs'),ref);
         for(const t of types)auPartialCells($('auPartialRefs'),[t.name,formatNumber(t.points)]);
         const selected=eligible.length?await evRpc('select_auction_participants',{p_players:eligible,p_condition:fresh.condition_type}):[];
@@ -3994,6 +3996,15 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       for(let i=0;i<ids.length;i+=50){const chunk=ids.slice(i,i+50);result.push(...await fetchAllRows(()=>build(chunk)));}
       return result;
     }
+    async function auLoadLeaders(ids){
+      const result=Object.create(null);
+      for(let i=0;i<ids.length;i+=50){
+        const data=await evRpc('get_auction_leaders',{p_auction_ids:ids.slice(i,i+50)});
+        if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid auction leaders');
+        for(const [id,names] of Object.entries(data))if(Array.isArray(names)&&names.every(n=>typeof n==='string'))result[id]=names;
+      }
+      return result;
+    }
     async function auLoad(background=false){
       background=background===true;
       void distCountLoad();
@@ -4009,19 +4020,21 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       const rows=await fetchAllRows(()=>supabase.from('auctions').select('*').order('auction_number',{ascending:false}));
       if(!valid())return;
       const ids=rows.filter(a=>!filter||a.status===filter).map(a=>a.id);
-      const [bids,roster,skills,audit,allSkills,scores]=await Promise.all([
+      const [bids,roster,skills,audit,allSkills,scores,leaders]=await Promise.all([
         auRelated(ids,c=>supabase.from('auction_bids').select('auction_id,user_id,amount,status,created_at,id').in('auction_id',c).order('created_at',{ascending:false}).order('id')),
         evLoadRoster(),
         fetchAllRows(()=>supabase.from('member_skills').select('user_id,skill_key').eq('user_id',uid).order('skill_key')),
         admin?auRelated(ids,c=>supabase.from('auction_audit').select('auction_id,action,new_data').in('auction_id',c).in('action',['pending_master','bid_invalidated','tie_closed_without_winner']).order('id')):[],
         master?fetchAllRows(()=>supabase.from('member_skills').select('user_id,skill_key').order('id')):[],
-        auRelated(ids,c=>supabase.from('auction_result_scores').select('*').in('auction_id',c).order('auction_id').order('user_id'))
+        auRelated(ids,c=>supabase.from('auction_result_scores').select('*').in('auction_id',c).order('auction_id').order('user_id')),
+        auLoadLeaders(rows.filter(a=>a.status==='active'&&ids.includes(a.id)).map(a=>a.id)).catch(e=>{console.warn('Auction leaders unavailable',e);return null;})
       ]);
       if(!valid()||uid!==currentUser?.id||admin!==isAdmin||master!==isMaster)return;
-      const fingerprint=JSON.stringify([filter,uid,admin,master,cpRestricted,auCanBid(),locale,rows,bids,roster,skills,audit,allSkills,scores,rows.map(a=>[Date.now()<Date.parse(a.ends_at),Date.now()<=Date.parse(a.ends_at)-14400000])]);
+      const fingerprint=JSON.stringify([filter,uid,admin,master,cpRestricted,auCanBid(),locale,rows,bids,roster,skills,audit,allSkills,scores,leaders,rows.map(a=>[Date.now()<Date.parse(a.ends_at),Date.now()<=Date.parse(a.ends_at)-14400000])]);
       if(background&&fingerprint===auFingerprint)return;
       auFingerprint=fingerprint;auRows=rows;const names=new Map(roster.map(p=>[p.user_id,p.character_name||p.discord_nickname]));const known=new Set(skills.map(s=>s.skill_key));const ownedPairs=new Set(allSkills.map(s=>JSON.stringify([s.user_id,s.skill_key])));
       $('auList').replaceChildren();for(const a of rows){if($('auStatus').value&&a.status!==$('auStatus').value)continue;const box=auNode('article','',$('auList'));box.className='event-drop au-auction-card';
+      if(a.status==='active'&&leaders?.[a.id]?.length){const leader=auNode('div',leaders[a.id].join(' / '),box);leader.className='au-live-leader';}
       const heading=auNode('div','',box);heading.className='au-card-heading';
       auNode('h3',`#${a.auction_number} · ${a.item_name} · Tier S`,heading);
       if(a.status==='active'){
@@ -4075,7 +4088,7 @@ body:has(#logoutButton:not(.hidden)) footer.donation-preview {
       }
       if(a.status==='no_bids'){auNode('p',tr("Cerrada sin ganador. ")+(a.drop_id?tr("El drop puede republicarse en modalidad libre si continúa pendiente."):tr("Objeto sin adjudicar.")),box);if(isAdmin&&a.drop_id&&!rows.some(x=>x.drop_id===a.drop_id&&['active','finished'].includes(x.status)))auButton(actions,tr("Republicar drop"),()=>auOpen(a));}
       if(a.status==='finished')auNode('p',`${tr("Ganador:")} ${names.get(a.winner_id)||'—'} · ${a.winning_bid==null?'—':formatNumber(a.winning_bid)} ${tr("diamantes")}${a.unrestricted_use?tr(" · Uso libre"):''}`,box);
-      if(a.status==='active'&&Date.now()<Date.parse(a.ends_at)){if(auCanBid()&&!cpRestricted&&!(a.item_category==='skill'&&known.has(a.skill_key))){const currentBid=own.find(b=>b.status==='active');const min=currentBid?Number((BigInt(currentBid.amount)*105n+99n)/100n):1;auButton(actions,tr("Ofertar"),()=>{const raw=prompt(`${tr("Oferta en diamantes (mínimo")} ${min})`,String(min));if(raw===null)return;if(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)<min){setMessage('auMessage',tr("Oferta inválida."),'error');return;}auAct('place_auction_bid',{p_auction_id:a.id,p_amount:Number(raw)});},'positive');const bidRules=auNode('p',tr('Para aumentar una oferta activa, debés superar tu propia oferta anterior en al menos un 5 %. Si retirás tu oferta, podés volver a participar desde el mínimo inicial de la subasta. Las ofertas de otros participantes no afectan tu monto.'),box);bidRules.className='au-bid-rules';}if(auCanBid()&&own.some(b=>b.status==='active')&&Date.now()<=Date.parse(a.ends_at)-14400000)auButton(actions,tr("Retirar oferta"),()=>{if(confirm(tr("¿Retirar tu oferta?")))auAct('cancel_auction_bid',{p_auction_id:a.id});});if(isMaster)auButton(actions,tr("Anular subasta"),()=>{const reason=prompt(tr("Motivo obligatorio de anulación"));if(reason?.trim()&&confirm(tr("¿Anular la subasta y todas sus ofertas activas?")))auAct('cancel_clan_auction',{p_auction_id:a.id,p_reason:reason.trim()},true);},'danger');}}
+      if(a.status==='active'&&Date.now()<Date.parse(a.ends_at)){if(auCanBid()&&!cpRestricted&&!(a.item_category==='skill'&&known.has(a.skill_key))){const currentBid=own.find(b=>b.status==='active');const min=currentBid?Number(BigInt(currentBid.amount)+1n):1;auButton(actions,tr("Ofertar"),()=>{const raw=prompt(`${tr("Oferta en diamantes (mínimo")} ${min})`,String(min));if(raw===null)return;if(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))||Number(raw)<min){setMessage('auMessage',tr("Oferta inválida."),'error');return;}auAct('place_auction_bid',{p_auction_id:a.id,p_amount:Number(raw)});},'positive');const bidRules=auNode('p',tr('Para aumentar una oferta activa, debés superar tu propia oferta anterior en al menos un diamante. Si retirás tu oferta, podés volver a participar desde el mínimo inicial de la subasta. Las ofertas de otros participantes no afectan tu monto.'),box);bidRules.className='au-bid-rules';}if(auCanBid()&&own.some(b=>b.status==='active')&&Date.now()<=Date.parse(a.ends_at)-14400000)auButton(actions,tr("Retirar oferta"),()=>{if(confirm(tr("¿Retirar tu oferta?")))auAct('cancel_auction_bid',{p_auction_id:a.id});});if(isMaster)auButton(actions,tr("Anular subasta"),()=>{const reason=prompt(tr("Motivo obligatorio de anulación"));if(reason?.trim()&&confirm(tr("¿Anular la subasta y todas sus ofertas activas?")))auAct('cancel_clan_auction',{p_auction_id:a.id,p_reason:reason.trim()},true);},'danger');}}
       setMessage('auMessage',tr("Subastas actualizadas."),'success');}catch(e){auFingerprint=null;if(valid())setMessage('auMessage',evError(e),'error');}finally{auLoading--;}}
     setInterval(()=>{if(clanSection==='auctions'&&auTab==='active'&&$('auStatus').value==='active'&&!skillBusy&&!$('skillDialog').open&&!checkingPermissions&&!cpBusy)void auLoad(true);},30000);
     async function auAct(name,args,master=false){if(auBusy)return;auBusy=true;const v=interfaceVersion;try{if(!await verifyAccess(master)|| (master&&!isMaster))return;evGuard(v);await evRpc(name,args);evGuard(v);await auLoad();if(name==='resolve_auction_tie'&&v===interfaceVersion&&clanSection==='auctions'){const {data,error}=await supabase.from('auctions').select('status,winner_id').eq('id',args.p_auction_id).single();if(error)throw error;evGuard(v);setMessage('auMessage',data.status==='no_bids'?tr("Desempate cerrado sin ganador."):data.status==='finished'&&data.winner_id===args.p_winner_id?tr("Adjudicación confirmada."):tr("Estado actualizado; revisá el listado."),'success');}}catch(e){if(v===interfaceVersion){await auLoad();if(v===interfaceVersion)setMessage('auMessage',evError(e),'error');}}finally{auBusy=false;}}
